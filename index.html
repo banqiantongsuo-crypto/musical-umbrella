@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>金帐风云 2.0 - 绝密档案</title>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #dcd0b8;
+            font-family: "Courier New", Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            background-image: radial-gradient(circle, #1a1a1a 0%, #000000 100%);
+        }
+
+        /* 启动掩护画面 */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #0a0a0a;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #start-btn {
+            background-color: transparent;
+            color: #8b0000;
+            border: 2px solid #8b0000;
+            padding: 20px 40px;
+            font-size: 24px;
+            font-family: "Courier New", Courier, monospace;
+            cursor: pointer;
+            letter-spacing: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(139, 0, 0, 0.2);
+        }
+
+        #start-btn:hover {
+            background-color: #8b0000;
+            color: #0a0a0a;
+            box-shadow: 0 0 30px rgba(139, 0, 0, 0.8);
+        }
+
+        #game-container {
+            background-color: #141311;
+            border: 1px solid #3a2e24;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9), inset 0 0 50px rgba(0, 0, 0, 0.8);
+            width: 900px;
+            max-width: 95%;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            padding: 40px;
+            box-sizing: border-box;
+            position: relative;
+            opacity: 0; /* 初始隐藏，等点击后显现 */
+            transition: opacity 2s; /* 缓慢浮现的动画 */
+        }
+
+        .top-secret {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: rgba(139, 0, 0, 0.4);
+            font-size: 28px;
+            font-weight: bold;
+            border: 4px solid rgba(139, 0, 0, 0.4);
+            padding: 8px 15px;
+            transform: rotate(12deg);
+            pointer-events: none;
+            letter-spacing: 2px;
+        }
+
+        #status-board {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            border-bottom: 2px solid #3a2e24;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-group { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+        .progress-bar-bg { width: 55%; height: 12px; background-color: #000; border: 1px solid #444; position: relative; }
+        .progress-fill { height: 100%; transition: width 0.5s ease-in-out; }
+
+        #fill-red { background-color: #8b0000; }
+        #fill-pop { background-color: #b8860b; }
+        #fill-spirit { background-color: #4682b4; }
+
+        .resource-text { color: #dcd0b8; font-weight: bold; font-size: 16px; text-shadow: 0 0 5px rgba(220, 208, 184, 0.3); }
+        .intel-point { color: #00fa9a; }
+        .gold-point { color: #ffd700; }
+
+        #story-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            font-size: 17px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            padding-right: 15px;
+            scrollbar-width: thin;
+            scrollbar-color: #3a2e24 #141311;
+        }
+
+        .system-text { color: #777; font-style: italic; }
+        .red-union-text { color: #d9534f; font-weight: bold; }
+        .intel-text { color: #00fa9a; border-left: 3px solid #00fa9a; padding-left: 10px; margin: 10px 0; background: rgba(0, 250, 154, 0.05); }
+
+        #options-area { display: flex; flex-direction: column; gap: 12px; }
+
+        button.choice-btn {
+            background-color: #1a1815;
+            color: #dcd0b8;
+            border: 1px solid #444;
+            padding: 15px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        button.choice-btn:hover:not(:disabled) {
+            background-color: #2a241d;
+            border-color: #8b0000;
+            padding-left: 25px;
+        }
+
+        button.choice-btn:disabled { background-color: #0f0e0c; color: #444; border-color: #222; cursor: not-allowed; }
+
+        .cost-tag { float: right; font-size: 13px; font-weight: bold; }
+        .cost-intel { color: #00fa9a; }
+        .cost-gold { color: #ffd700; }
+
+        #decode-btn {
+            background-color: rgba(0, 250, 154, 0.1);
+            border-color: #00fa9a;
+            color: #00fa9a;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 15px;
+            cursor: pointer;
+        }
+        #decode-btn:hover { background-color: #00fa9a; color: #000; padding-left: 15px; }
+
+    </style>
+</head>
+<body>
+
+<audio id="bg-music" src="bgm.mp3" loop></audio>
+
+<div id="start-screen">
+    <p style="color: #444; font-size: 14px; margin-bottom: 40px;">[ 正在建立加密信道 / ESTABLISHING SECURE CONNECTION ]</p>
+    <button id="start-btn">[ 验证权限：点击解密档案 ]</button>
+</div>
+
+<div id="game-container">
+    <div class="top-secret">АХИВ / 绝密</div>
+
+    <div id="status-board">
+        <div class="stat-group">
+            <span>🐻 红联施压 (越满越危险):</span>
+            <div class="progress-bar-bg"><div id="fill-red" class="progress-fill" style="width: 50%;"></div></div>
+        </div>
+        <div class="stat-group">
+            <span>🕵️ 情报网级别: <span id="stat-intel" class="resource-text intel-point">2</span> 点</span>
+        </div>
+        <div class="stat-group">
+            <span>🔥 金帐民心 (空了则暴动):</span>
+            <div class="progress-bar-bg"><div id="fill-pop" class="progress-fill" style="width: 60%;"></div></div>
+        </div>
+        <div class="stat-group">
+            <span>💰 国库储蓄: <span id="stat-gold" class="resource-text gold-point">30</span> 万</span>
+        </div>
+        <div class="stat-group">
+            <span>🦅 民族独立 (空了则亡国):</span>
+            <div class="progress-bar-bg"><div id="fill-spirit" class="progress-fill" style="width: 100%;"></div></div>
+        </div>
+    </div>
+
+    <div id="story-area"></div>
+    <div id="options-area"></div>
+</div>
+
+<script>
+    let state = { red: 50, pop: 60, spirit: 100, intel: 2, gold: 30 };
+    const storyArea = document.getElementById('story-area');
+    const optionsArea = document.getElementById('options-area');
+    const bgMusic = document.getElementById('bg-music');
+    let currentEventIndex = 0;
+    let isDecoded = false;
+
+    // 启动游戏并播放音乐的魔法
+    document.getElementById('start-btn').onclick = function() {
+        // 隐藏启动画面
+        document.getElementById('start-screen').style.display = 'none';
+        // 让游戏主界面缓缓浮现
+        document.getElementById('game-container').style.opacity = '1';
+
+        // 播放背景音乐！(把音量稍微调低一点，0.5代表50%音量，不喧宾夺主)
+        bgMusic.volume = 0.5;
+        bgMusic.play();
+
+        updateUI();
+        loadEvent();
+    };
+
+    const events = [
+        {
+            title: "【卷宗 01：边境摩擦与初次试探】",
+            text: "1932年冬。罗都那尔的装甲师借口“追捕越境土匪”，在金帐边境线集结。红联特使伊万诺夫坐在你的对面，玩弄着手里的纯银打火机。<br><br><span class='red-union-text'>“委员长同志的耐心是有限的。为了维护地区和平，我们要求金帐立刻后撤边防军50公里，并设立由红联接管的‘非军事缓冲区’。”</span>",
+            intel_text: "【情报局密电】：红联目前在西线正与切国交恶，东线的装甲师并未满编。伊万诺夫其实接到了“避免双线作战”的底线指令，他只是在讹诈！",
+            choices: [
+                { text: "[退让] 签署撤军协议，以空间换时间。", effect: {red: -10, pop: -20, spirit: -15, intel: 0, gold: 0}, req: null },
+                { text: "[强硬] 严词拒绝，命令边防军进入一级战备。", effect: {red: 20, pop: 15, spirit: 0, intel: 0, gold: -10}, req: null, msg: "军费开支大幅增加，但民众士气高涨。" },
+                { text: "[看穿底线] 揭穿其双线作战的窘境，要求对等撤军！", effect: {red: -5, pop: 20, spirit: 10, intel: 0, gold: 0}, req: "decoded", msg: "伊万诺夫拿打火机的手抖了一下。他没想到你掌握了西线的情报，最终只能尴尬地同意对等撤军。你大获全胜！" }
+            ]
+        },
+        // ... (如果你之前修改过后续剧本，可以把它们粘贴到这里) ...
+        {
+            title: "【卷宗 02：工业命脉的毒药】",
+            text: "边境危机暂缓，但经济绞索随之而来。红联计划委员会提出了一份“慷慨”的援助计划：愿意无息贷款 50 万给金帐修建铁路。<br><br><span class='red-union-text'>“但条件是，整条铁路的轨距必须采用红联的宽轨标准，且沿线矿产优先向红联出口。”</span>",
+            intel_text: "【内政部密电】：若采用宽轨，未来一旦爆发冲突，红联的军列可以长驱直入直达我国首都，且我国列车无法驶出境外，经济将被彻底锁死！",
+            choices: [
+                { text: "[饮鸩止渴] 同意条件，我们需要这笔钱发展经济。", effect: {red: -20, pop: 10, spirit: -30, intel: 0, gold: 50}, req: null },
+                { text: "[拒绝] 拒绝贷款，依靠本国国库缓慢修建窄轨。", effect: {red: 20, pop: -10, spirit: 10, intel: 0, gold: -20}, req: null, msg: "资金链断裂，工程进度缓慢，民众对你的无能感到失望。" },
+                { text: "[行贿] 私下给评估委员塞钱，在文件上模糊轨距标准。", effect: {red: 5, pop: 0, spirit: 0, intel: 0, gold: -30}, req: "gold30", msg: "你用国库的黄金买通了红联的官僚，协议里留下了一个灰色的漏洞..." }
+            ]
+        },
+        {
+            title: "【卷宗 03：意识形态大清洗】",
+            text: "深夜，伊万诺夫递给你一份长长的名单，上面全是你国内阁中倾向于民族主义的左翼官员。<br><br><span class='red-union-text'>“这些人是‘右倾分裂分子’。委员长要求你明天日出前清洗他们，交出权力。否则，红联将亲自派肃反委员会来处理。”</span>",
+            intel_text: "【情报局密电】：名单上的三号人物其实是红联安插的最高级别内鬼！红联想借你的手除掉忠臣，同时保护他们的暗桩。",
+            choices: [
+                { text: "[服从] 连夜逮捕名单上的所有人，执行枪决。", effect: {red: -30, pop: -40, spirit: -30, intel: 0, gold: 0}, req: null },
+                { text: "[抗命] 销毁名单，发表全国广播呼吁捍卫主权！", effect: {red: 50, pop: 30, spirit: 20, intel: 0, gold: 0}, req: null, msg: "你选择了玉石俱焚。红联暴怒，最后的决裂即将到来..." },
+                { text: "[借刀杀人] 表面执行，但‘一不小心’让内鬼死得最惨。", effect: {red: 10, pop: -10, spirit: -5, intel: 0, gold: 0}, req: "decoded", msg: "红联吃了个哑巴亏，他们不仅损失了高级别内鬼，还无法公开指责你。你在夹缝中争取到了喘息之机。" }
+            ]
+        },
+        {
+            title: "【卷宗 04：终局 - 主权条约】",
+            text: "经过数轮惊心动魄的博弈，红联最终甩出了《全面同盟互助条约》。这是最后通牒。<br><br><span class='red-union-text'>“签字，或者毁灭。金帐的国防和外交将由红联统一调度，内部保留有限自治。”</span>",
+            intel_text: "【情报局绝密】：由于你之前的周旋，华国对金帐产生了战略兴趣。只要你能再拖延 24 小时，华国就能协助你斡旋。",
+            choices: [
+                { text: "[屈服] 签字。成为红联的附庸国。", effect: {red: -100, pop: -50, spirit: -100, intel: 0, gold: 0}, req: null },
+                { text: "[拒绝] 撕毁条约。宁可站着死，绝不跪着生！", effect: {red: 100, pop: 50, spirit: 50, intel: 0, gold: 0}, req: null },
+                { text: "[拖延战术] 提出逐条审议，利用外交辞令死撑 24 小时！", effect: {red: 0, pop: 0, spirit: 0, intel: 0, gold: 0}, req: "decoded", msg: "在伊万诺夫失去耐心的前一秒，蓝约特使的车队驶入了国会广场！你成功引入了第三方势力，实现了恐怖平衡！" }
+            ]
+        }
+    ];
+
+    function updateUI() {
+        document.getElementById('stat-intel').innerText = state.intel;
+        document.getElementById('stat-gold').innerText = state.gold;
+        document.getElementById('fill-red').style.width = Math.min(100, Math.max(0, state.red)) + '%';
+        document.getElementById('fill-pop').style.width = Math.min(100, Math.max(0, state.pop)) + '%';
+        document.getElementById('fill-spirit').style.width = Math.min(100, Math.max(0, state.spirit)) + '%';
+        document.getElementById('fill-red').style.backgroundColor = state.red >= 80 ? '#ff0000' : '#8b0000';
+        document.getElementById('fill-pop').style.backgroundColor = state.pop <= 30 ? '#ff0000' : '#b8860b';
+    }
+
+    function typeWriter(text, element, speed = 10, callback) {
+        element.innerHTML = "";
+        let i = 0;
+        let isTag = false;
+        let textContent = "";
+
+        function type() {
+            if (i < text.length) {
+                let char = text.charAt(i);
+                if (char === '<') isTag = true;
+                textContent += char;
+                if (char === '>') isTag = false;
+
+                element.innerHTML = textContent;
+                i++;
+
+                if (isTag) {
+                    type();
+                } else {
+                    storyArea.scrollTop = storyArea.scrollHeight;
+                    setTimeout(type, speed);
+                }
+            } else if (callback) callback();
+        }
+        type();
+    }
+
+    function loadEvent() {
+        optionsArea.innerHTML = "";
+        isDecoded = false;
+
+        if (checkGameOver()) return;
+        if (currentEventIndex >= events.length) {
+            gameWin();
+            return;
+        }
+
+        let ev = events[currentEventIndex];
+        let p = document.createElement('p');
+        p.innerHTML = `<span style="color:#dcd0b8; font-size:20px; font-weight:bold; border-bottom:1px solid #555;">${ev.title}</span><br><br>`;
+        storyArea.appendChild(p);
+
+        let textP = document.createElement('p');
+        storyArea.appendChild(textP);
+
+        typeWriter(ev.text, textP, 10, () => {
+            renderOptions(ev, p, textP);
+        });
+    }
+
+    function renderOptions(ev, titleElement, textElement) {
+        optionsArea.innerHTML = "";
+
+        if (state.intel > 0 && !isDecoded && ev.intel_text) {
+            let decodeBtn = document.createElement('div');
+            decodeBtn.id = "decode-btn";
+            decodeBtn.innerHTML = `📡 动用情报网破译红联真实意图 <span class="cost-tag cost-intel">消耗: 1 情报点</span>`;
+            decodeBtn.onclick = () => {
+                state.intel -= 1;
+                isDecoded = true;
+                updateUI();
+
+                let intelP = document.createElement('p');
+                intelP.className = "intel-text";
+                intelP.innerHTML = ev.intel_text;
+                storyArea.appendChild(intelP);
+                storyArea.scrollTop = storyArea.scrollHeight;
+
+                renderOptions(ev, titleElement, textElement);
+            };
+            optionsArea.appendChild(decodeBtn);
+        }
+
+        ev.choices.forEach((choice) => {
+            if (choice.req === "decoded" && !isDecoded) return;
+
+            let btn = document.createElement('button');
+            btn.className = "choice-btn";
+            let btnText = choice.text;
+
+            let canAfford = true;
+            if (choice.req === "gold30") {
+                if (state.gold < 30) canAfford = false;
+                btnText += ` <span class="cost-tag cost-gold">需 30 万国库</span>`;
+            }
+
+            btn.innerHTML = btnText;
+
+            if (!canAfford) {
+                btn.disabled = true;
+            } else {
+                btn.onclick = () => makeChoice(choice);
+            }
+            optionsArea.appendChild(btn);
+        });
+    }
+
+    function makeChoice(choice) {
+        optionsArea.innerHTML = "";
+
+        state.red += choice.effect.red;
+        state.pop += choice.effect.pop;
+        state.spirit += choice.effect.spirit;
+        state.gold += choice.effect.gold;
+        updateUI();
+
+        let msg = choice.msg || "你做出了决断，历史的齿轮继续转动。";
+        let resultP = document.createElement('p');
+        resultP.innerHTML = `<span class="system-text">> 执行代号：${choice.text.split(']')[0] + ']'}</span><br><i>${msg}</i><br><br><span style="color:#333;">-------------------------</span><br>`;
+        storyArea.appendChild(resultP);
+        storyArea.scrollTop = storyArea.scrollHeight;
+
+        currentEventIndex++;
+        setTimeout(loadEvent, 1500);
+    }
+
+    function checkGameOver() {
+        let reason = "";
+        if (state.red >= 100) reason = "【全面入侵】红联的装甲洪流越过了边境。你在隆隆的炮火声中，看着金帐的旗帜被降下...";
+        else if (state.pop <= 0) reason = "【内战爆发】失去耐心的民众冲入了国会。作为背叛民族的懦夫，你被绞死在广场上。";
+        else if (state.spirit <= 0) reason = "【和平演变】主权已被完全剥夺。你交出了国家的灵魂，换来了一个红联第十六加盟州傀儡省长的头衔。";
+
+        if (reason) {
+            let p = document.createElement('p');
+            p.innerHTML = `<br><span style="color: #ff0000; font-size: 24px; font-weight: bold;">[档案封存] GAME OVER</span><br><span style="color: #d9534f; font-size: 18px;">${reason}</span>`;
+            storyArea.appendChild(p);
+            optionsArea.innerHTML = "<button class='choice-btn' onclick='location.reload()'>♻️ 重启时间线</button>";
+            storyArea.scrollTop = storyArea.scrollHeight;
+
+            // 失败时可以暂停音乐或者换音乐，这里我们选择保留悲壮的背景音
+            return true;
+        }
+        return false;
+    }
+
+    function gameWin() {
+        let endMsg = "[档案解密] 奇迹的平衡<br>谈判宣告结束。你用惊人的智慧、残忍的手腕和精准的情报，在罗都那尔的巨兽嘴里拔下了牙齿。金帐共和国依然在草原上屹立。";
+        let p = document.createElement('p');
+        p.innerHTML = `<br><span style="color: #00fa9a; font-size: 22px; font-weight: bold;">${endMsg}</span>`;
+        storyArea.appendChild(p);
+        storyArea.scrollTop = storyArea.scrollHeight;
+    }
+
+</script>
+</body>
+</html>
